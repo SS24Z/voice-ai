@@ -1,0 +1,34 @@
+name: Terraform Apply Staging
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "infra/**" ]
+jobs:
+  tf-apply-staging:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_WI_PROVIDER: ${{ secrets.WI_PROVIDER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.8.5 }
+      - name: Auth GCP
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GCP_WI_PROVIDER }}
+          service_account: tf-admin@zircle-spark.iam.gserviceaccount.com
+      - name: Terraform Init
+        working-directory: infra/envs/staging
+        run: terraform init -backend-config=../backend/staging-backend.hcl
+      - name: Terraform Plan
+        working-directory: infra/envs/staging
+        run: terraform plan -input=false
+      - name: Terraform Apply
+        if: github.ref == 'refs/heads/main'
+        working-directory: infra/envs/staging
+        run: terraform apply -input=false -auto-approve
+
+

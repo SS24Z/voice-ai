@@ -1,0 +1,38 @@
+name: Build and Push Hello (dev)
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "hello/**"
+      - ".github/workflows/build-hello.yml"
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_WI_PROVIDER: ${{ secrets.WI_PROVIDER }}
+      GCP_PROJECT: zircle-spark
+      AR_REGION: asia-south1
+      AR_REPO: zai-dev
+      IMAGE_NAME: hello
+    steps:
+      - uses: actions/checkout@v4
+      - name: Auth GCP (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GCP_WI_PROVIDER }}
+          service_account: tf-admin@zircle-spark.iam.gserviceaccount.com
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build and push (linux/amd64)
+        uses: docker/build-push-action@v5
+        with:
+          context: ./hello
+          push: true
+          platforms: linux/amd64
+          tags: ${{ env.AR_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT }}/${{ env.AR_REPO }}/${{ env.IMAGE_NAME }}:latest
+          provenance: false
+
+
