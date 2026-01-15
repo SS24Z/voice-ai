@@ -12,3 +12,6 @@ crash.log
 *.tfstate.backup
 crash.log
 infra/backend/envs/dev/.
+# Terraform local state and providers
+infra/envs/*/.terraform/
+.terraform/
